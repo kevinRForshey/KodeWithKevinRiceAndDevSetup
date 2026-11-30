@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""KWK desktop widget feed: prints Pango markup for the Desktop Widgets extension.
+   kwk-widget-stats          -> system card (CPU/RAM/GPU/disk/uptime/.NET)
+   kwk-widget-stats --music  -> now playing (exits 1 when nothing plays, so the label hides)"""
+import html, os, shutil, subprocess, sys, time, glob
+
+C = dict(text="#cdd6f4", sub="#a6adc8", dim="#585b70", blue="#89b4fa", mauve="#cba6f7",
+         green="#a6e3a1", peach="#fab387", pink="#f5c2e7", teal="#94e2d5", yellow="#f9e2af", red="#f38ba8")
+RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+I = dict(cpu="", ram="\U000f035b", gpu="\U000f08ae", disk="\U000f02ca", up="",
+         linux="", net="\U000f0aae", play="", pause="", music="\U000f075a")
+
+def sp(color, s, bold=False):
+    return f'<span foreground="{C[color]}"{" weight=\"bold\"" if bold else ""}>{s}</span>'
+
+def bar(pct, color, n=10):
+    k = max(0, min(n, round(pct / 100 * n)))
+    hot = "red" if pct >= 90 else color
+    return sp(hot, "▰" * k) + sp("dim", "▱" * (n - k))
+
+def row(icon, label, pct, color, extra=""):
+    return f'{sp(color, icon)}  {sp("sub", label.ljust(4))} {bar(pct, color)} {sp("text", f"{pct:3.0f}%")}  {sp("sub", extra)}'
+
+def cpu_pct():
+    with open("/proc/stat") as f: v = list(map(int, f.readline().split()[1:]))
+    idle, total = v[3] + v[4], sum(v)
+    cache = os.path.join(RUN, "kwk-widget-cpu")
+    try:
+        pi, pt = map(int, open(cache).read().split())
+    except Exception:
+        time.sleep(0.25); return cpu_pct_fresh(idle, total, cache)
+    open(cache, "w").write(f"{idle} {total}")
+    return 100 * (1 - (idle - pi) / max(1, total - pt))
+
+def cpu_pct_fresh(i0, t0, cache):
+    with open("/proc/stat") as f: v = list(map(int, f.readline().split()[1:]))
+    open(cache, "w").write(f"{v[3]+v[4]} {sum(v)}")
+    return 100 * (1 - (v[3] + v[4] - i0) / max(1, sum(v) - t0))
+
+def cpu_temp():
+    for h in glob.glob("/sys/class/hwmon/hwmon*"):
+        try: name = open(f"{h}/name").read().strip()
+        except Exception: continue
+        if name in ("k10temp", "coretemp", "zenpower"):
+            try: return int(open(f"{h}/temp1_input").read()) / 1000
+            except Exception: pass
+    return None
+
+def mem():
+    m = {}
+    for line in open("/proc/meminfo"):
+        k, v = line.split(":"); m[k] = int(v.split()[0])
+    used = m["MemTotal"] - m["MemAvailable"]
+    return 100 * used / m["MemTotal"], used / 1048576, m["MemTotal"] / 1048576
+
+def gpu():
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total",
+                              "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=2).stdout
+        u, t, mu, mt = (float(x) for x in out.split(",")[:4])
+        return u, t, mu / 1024, mt / 1024
+    except Exception:
+        return None
+
+def dotnet():
+    cache = os.path.join(RUN, "kwk-widget-dotnet")
+    try:
+        if time.time() - os.path.getmtime(cache) < 3600: return open(cache).read().strip()
+    except Exception: pass
+    try:
+        v = subprocess.run(["dotnet", "--version"], capture_output=True, text=True, timeout=5).stdout.strip()
+    except Exception:
+        v = ""
+    open(cache, "w").write(v); return v
+
+def uptime():
+    s = int(float(open("/proc/uptime").read().split()[0])); d, s = divmod(s, 86400); h, s = divmod(s, 3600)
+    return (f"{d}d " if d else "") + f"{h}h {s // 60}m"
+
+def stats():
+    lines = []
+    t = cpu_temp()
+    lines.append(row(I["cpu"], "CPU", cpu_pct(), "blue", f"{t:.0f}°C" if t else ""))
+    p, u, tot = mem()
+    lines.append(row(I["ram"], "RAM", p, "mauve", f"{u:.1f} / {tot:.0f} GiB"))
+    g = gpu()
+    if g: lines.append(row(I["gpu"], "GPU", g[0], "green", f"{g[1]:.0f}°C  {g[2]:.1f} / {g[3]:.0f} GiB"))
+    du = shutil.disk_usage("/")
+    lines.append(row(I["disk"], "SSD", 100 * du.used / du.total, "peach", f"{du.used/2**30:.0f} / {du.total/2**30:.0f} GiB"))
+    lines.append("")
+    lines.append(f'{sp("teal", I["up"])}  {sp("sub", "up")} {sp("text", uptime())}   '
+                 f'{sp("blue", I["linux"])}  {sp("text", os.uname().release.split("-")[0])}')
+    v = dotnet()
+    if v: lines.append(f'{sp("mauve", I["net"])}  {sp("sub", ".NET SDK")} {sp("text", v)}')
+    print("\n".join(lines))
+
+def music():
+    r = subprocess.run(["playerctl", "metadata", "--format", "{{status}}\t{{artist}}\t{{title}}"],
+                       capture_output=True, text=True)
+    if r.returncode != 0 or not r.stdout.strip(): sys.exit(1)
+    status, artist, title = (r.stdout.strip().split("\t") + ["", ""])[:3]
+    if status not in ("Playing", "Paused") or not title: sys.exit(1)
+    e = html.escape
+    icon = I["play"] if status == "Playing" else I["pause"]
+    print(f'{sp("pink", I["music"])}  {sp("text", e(title[:48]), True)}\n'
+          f'{sp("mauve", icon)}  {sp("sub", e(artist[:48]))}')
+
+if __name__ == "__main__":
+    try:
+        music() if "--music" in sys.argv else stats()
+    except SystemExit:
+        raise
+    except Exception:
+        sys.exit(1)

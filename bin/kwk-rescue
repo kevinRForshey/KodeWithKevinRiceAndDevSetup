@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# KWK rescue: if GNOME breaks after ricing, press Ctrl+Alt+F3, log in, and run:  kwk-rescue
+# It disables all user extensions and restores the GNOME settings saved before the rice.
+set -u
+B=$(ls -1 ~/Projects/kwk-rice/backups/dconf-pre-rice-*.ini 2>/dev/null | head -1)
+if [[ "${1:-}" == "--plymouth" ]]; then
+  echo "Turning off the KWK boot splash (removing 'splash' from the kernel line)..."
+  sudo sed -i -E '/^GRUB_CMDLINE_LINUX_DEFAULT=/ s/ ?\bsplash\b//' /etc/default/grub
+  sudo grub-mkconfig -o /boot/grub/grub.cfg && echo "Done. Next boot shows plain text again."
+  exit
+fi
+if [[ "${1:-}" == "--gdm" ]]; then
+  echo "Restoring the stock GNOME login screen..."
+  sudo kwk-gdm-theme restore && echo "Done. Reboot to see the stock login screen."
+  exit
+fi
+if [[ "${1:-}" == "--apps" ]]; then
+  echo "Removing KWK app styling (Firefox userChrome/user.js, Rider theme files)..."
+  for P in ~/.config/mozilla/firefox/*.default*; do
+    [[ -f $P/chrome/userChrome.css ]] && mv "$P/chrome/userChrome.css" "$P/chrome/userChrome.css.disabled"
+    [[ -f $P/user.js ]] && mv "$P/user.js" "$P/user.js.disabled"
+  done
+  for R in ~/.config/JetBrains/Rider20*/options; do
+    for f in laf.xml colors.scheme.xml ui.lnf.xml; do [[ -f $R/$f ]] && mv "$R/$f" "$R/$f.disabled"; done
+  done
+  echo "Done. Restart Firefox/Rider. (Catppuccin Firefox theme: about:addons -> Themes -> Disable)"
+  exit
+fi
+echo "Disabling all GNOME extensions..."
+gsettings set org.gnome.shell disable-user-extensions true 2>/dev/null || \
+  dconf write /org/gnome/shell/disable-user-extensions true
+if [[ "${1:-}" == "--full" && -n "$B" ]]; then
+  echo "Restoring all GNOME settings from $B ..."
+  dconf reset -f /org/gnome/ && dconf load / < "$B"
+fi
+[[ -f ~/.config/gtk-4.0/gtk.css ]] && mv ~/.config/gtk-4.0/gtk.css ~/.config/gtk-4.0/gtk.css.disabled && echo "Disabled gtk-4.0 override"
+[[ -f ~/.config/gtk-3.0/gtk.css ]] && mv ~/.config/gtk-3.0/gtk.css ~/.config/gtk-3.0/gtk.css.disabled && echo "Disabled gtk-3.0 override"
+echo
+echo "Done. Switch back with Ctrl+Alt+F2 (or reboot) and log in again."
+echo "  - Re-enable extensions later:  gsettings set org.gnome.shell disable-user-extensions false"
+echo "  - Nuclear option (all GNOME settings back to pre-rice):  kwk-rescue --full"
+echo "  - Boot splash stuck/black?    kwk-rescue --plymouth   (or press e in GRUB and delete 'splash')"
+echo "  - Firefox/Rider look wrong?  kwk-rescue --apps"
+echo "  - Login screen broken?  kwk-rescue --gdm   (stock GDM theme)"
+echo "  - Roll back files in /home:     btrfs-assistant  (or: snapper -c home list)"

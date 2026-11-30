@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KWK // Home</title>
+<link rel="icon" href="logo.png">
+<style>
+  /* KWK startpage — Catppuccin Mocha. Edit LINKS / SEARCH at the bottom. */
+  :root {
+    --crust:#11111b; --mantle:#181825; --base:#1e1e2e; --s0:#313244; --s1:#45475a; --ov0:#6c7086;
+    --sub:#a6adc8; --text:#cdd6f4; --blue:#89b4fa; --mauve:#cba6f7; --green:#a6e3a1;
+    --peach:#fab387; --pink:#f5c2e7; --teal:#94e2d5; --yellow:#f9e2af;
+    --mono:"JetBrainsMono Nerd Font Mono","JetBrainsMono NFM","JetBrains Mono",monospace;
+    --ui:"JetBrainsMono Nerd Font Propo","JetBrainsMono NFP","JetBrains Mono",sans-serif;
+  }
+  * { box-sizing:border-box; margin:0; }
+  html,body { height:100%; }
+  body {
+    background:var(--crust) url("bg.png") center/cover no-repeat fixed;
+    color:var(--text); font:20px/1.5 var(--ui);
+    display:grid; place-items:center; padding:24px 16px; overflow-x:hidden;
+  }
+  body::before { content:""; position:fixed; inset:0; z-index:-1;
+    background:radial-gradient(ellipse at center, rgba(17,17,27,.55), rgba(17,17,27,.92)); }
+  main { width:min(1040px,100%); display:flex; flex-direction:column; gap:28px; }
+
+  header { display:flex; align-items:center; gap:24px; }
+  header img { width:96px; height:96px; filter:drop-shadow(0 0 18px rgba(137,180,250,.45)); }
+  #clock { font:700 88px/1 var(--mono); letter-spacing:-2px;
+    background:linear-gradient(90deg,var(--blue),var(--mauve)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  #date { color:var(--sub); font-size:22px; margin-top:6px; }
+
+  .card { background:rgba(30,30,46,.72); border:1px solid var(--s0); border-radius:18px;
+    backdrop-filter:blur(14px); box-shadow:0 10px 40px rgba(0,0,0,.35); }
+  #code { padding:18px 24px; font:22px/1.4 var(--mono); white-space:pre-wrap; min-height:2.4em; }
+  #code .kw{color:var(--mauve)} #code .ty{color:var(--yellow)} #code .fn{color:var(--blue)}
+  #code .st{color:var(--green)} #code .cm{color:var(--ov0);font-style:italic}
+  .caret { display:inline-block; width:.6ch; background:var(--blue); animation:blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:0 } }
+
+  form { display:flex; align-items:center; gap:14px; padding:6px 8px 6px 22px; }
+  form span { color:var(--blue); font:24px var(--mono); }
+  form input { flex:1; background:transparent; border:0; outline:0; color:var(--text);
+    font:22px var(--ui); padding:14px 0; }
+  form input::placeholder { color:var(--ov0); }
+  form:focus-within { border-color:var(--blue); box-shadow:0 0 0 1px var(--blue),0 0 24px rgba(137,180,250,.35); }
+
+  #groups { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:18px; }
+  .group { padding:18px 20px; }
+  .group h2 { font:700 16px var(--mono); letter-spacing:2px; text-transform:uppercase; margin-bottom:10px; }
+  .group a { display:block; color:var(--text); text-decoration:none; padding:7px 12px; margin:0 -12px;
+    border-radius:10px; transition:background .15s, color .15s, transform .15s; }
+  .group a:hover, .group a:focus-visible { background:var(--s0); color:var(--c); transform:translateX(4px); outline:0; }
+  .group a::before { content:"› "; color:var(--c); }
+  footer { text-align:center; color:var(--ov0); font:16px var(--mono); }
+  @media (max-width:640px){ #clock{font-size:56px} header img{width:64px;height:64px} }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="logo.png" alt="">
+    <div><div id="clock">--:--</div><div id="date"></div></div>
+  </header>
+  <div id="code" class="card"></div>
+  <form id="search" class="card" autocomplete="off">
+    <span>❯</span><input id="q" name="q" placeholder="Search the web…" autofocus>
+  </form>
+  <section id="groups"></section>
+  <footer>Kode With Kevin · Catppuccin Mocha · <span id="greet"></span></footer>
+</main>
+<script>
+  // ---- edit me -------------------------------------------------------------
+  const SEARCH = "https://duckduckgo.com/?q=";
+  const LINKS = [
+    { name:"dev", color:"var(--blue)", items:[
+      ["GitHub","https://github.com"],
+      [".NET docs","https://learn.microsoft.com/dotnet/"],
+      ["NuGet","https://www.nuget.org"],
+      ["C# reference","https://learn.microsoft.com/dotnet/csharp/"],
+      ["localhost:5000","http://localhost:5000"] ]},
+    { name:"learn", color:"var(--mauve)", items:[
+      ["Microsoft Learn","https://learn.microsoft.com/training/"],
+      ["Stack Overflow","https://stackoverflow.com/questions/tagged/c%23"],
+      ["Arch Wiki","https://wiki.archlinux.org"],
+      ["Catppuccin","https://catppuccin.com"] ]},
+    { name:"chill", color:"var(--green)", items:[
+      ["YouTube","https://www.youtube.com"],
+      ["r/unixporn","https://www.reddit.com/r/unixporn/"],
+      ["r/dotnet","https://www.reddit.com/r/dotnet/"],
+      ["Hacker News","https://news.ycombinator.com"] ]},
+  ];
+  // --------------------------------------------------------------------------
+  const g = document.getElementById("groups");
+  for (const grp of LINKS) {
+    const d = document.createElement("div"); d.className = "group card"; d.style.setProperty("--c", grp.color);
+    const h = document.createElement("h2"); h.textContent = grp.name; h.style.color = grp.color; d.append(h);
+    for (const [n,u] of grp.items) { const a = document.createElement("a"); a.href = u; a.textContent = n; d.append(a); }
+    g.append(d);
+  }
+  document.getElementById("search").addEventListener("submit", e => {
+    e.preventDefault(); const q = document.getElementById("q").value.trim();
+    if (q) location.href = /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q) && !q.includes(" ") ? "https://" + q : SEARCH + encodeURIComponent(q);
+  });
+
+  const pad = n => String(n).padStart(2,"0");
+  function tick() {
+    const d = new Date();
+    document.getElementById("clock").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes());
+    document.getElementById("date").textContent = d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+  }
+  tick(); setInterval(tick, 1000);
+
+  const h = new Date().getHours();
+  const part = h < 5 ? "Night" : h < 12 ? "Morning" : h < 17 ? "Afternoon" : h < 22 ? "Evening" : "Night";
+  document.getElementById("greet").textContent = "good " + part.toLowerCase() + ", kevin";
+  // typed C# line, same vibe as the boot splash
+  const tokens = [["kw","await "],["ty","Kevin"],["","."],["fn","Start"+part+"Async"],["","("],["st",'"ship it"'],["",");  "],["cm","// "+["no warnings today","green builds only","dotnet run --vibes","works on my machine"][new Date().getDate()%4]]];
+  const code = document.getElementById("code"), caret = document.createElement("span"); caret.className = "caret"; caret.innerHTML = "&nbsp;";
+  let ti = 0, ci = 0, cur = null;
+  (function type() {
+    if (ti >= tokens.length) { code.append(caret); return; }
+    if (!cur) { cur = document.createElement("span"); cur.className = tokens[ti][0]; code.append(cur); }
+    cur.textContent += tokens[ti][1][ci++]; code.append(caret);
+    if (ci >= tokens[ti][1].length) { ti++; ci = 0; cur = null; }
+    setTimeout(type, 28 + Math.random()*40);
+  })();
+</script>
+</body>
+</html>

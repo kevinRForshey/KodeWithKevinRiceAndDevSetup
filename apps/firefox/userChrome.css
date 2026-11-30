@@ -1,0 +1,34 @@
+/* KWK rice — Catppuccin Mocha polish layered on the "Catppuccin Mocha - Blue" theme.
+   Only colors/radii/glows: nothing here hides or moves UI, so FF updates can't break navigation.
+   Remove: delete <profile>/chrome/userChrome.css  (or run kwk-rescue --apps) */
+:root {
+  --kwk-crust:#11111b; --kwk-mantle:#181825; --kwk-base:#1e1e2e;
+  --kwk-s0:#313244; --kwk-s1:#45475a; --kwk-text:#cdd6f4;
+  --kwk-blue:#89b4fa; --kwk-mauve:#cba6f7; --kwk-glow:rgba(137,180,250,.35);
+  --tab-border-radius: 10px !important;
+  --toolbarbutton-border-radius: 8px !important;
+  --arrowpanel-border-radius: 14px !important;
+  --panel-border-radius: 12px !important;
+}
+/* pill tabs with a blue underglow on the active one */
+.tab-background { border-radius: 10px !important; }
+.tabbrowser-tab[selected] .tab-background,
+.tabbrowser-tab[visuallyselected] .tab-background {
+  background: var(--kwk-s0) !important;
+  box-shadow: inset 0 -2px 0 var(--kwk-blue), 0 0 14px var(--kwk-glow) !important;
+}
+.tabbrowser-tab:not([selected]):hover .tab-background { background: color-mix(in srgb, var(--kwk-s0) 60%, transparent) !important; }
+/* floating address bar */
+#urlbar-background { border-radius: 12px !important; border: 1px solid var(--kwk-s1) !important; }
+#urlbar[focused] > #urlbar-background,
+#urlbar[open] > #urlbar-background {
+  border-color: var(--kwk-blue) !important;
+  box-shadow: 0 0 0 1px var(--kwk-blue), 0 0 18px var(--kwk-glow) !important;
+}
+#urlbar { --urlbar-container-height: 40px !important; }
+/* selection + focus rings in accent */
+::selection { background: var(--kwk-blue) !important; color: var(--kwk-crust) !important; }
+:root { --focus-outline-color: var(--kwk-blue) !important; }
+/* menus */
+menupopup { --panel-border-radius: 12px !important; }
+menupopup > menuitem, menupopup > menu { border-radius: 8px !important; }

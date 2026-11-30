@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Preview the KWK boot splash live. Run it from a TEXT console (Ctrl+Alt+F3), not inside GNOME.
+# Usage: kwk-splash-test [seconds] [boot|shutdown|reboot]   — then Ctrl+Alt+F2 to get back.
+secs=${1:-12}; mode=${2:-boot}
+sudo plymouthd --mode="$mode"
+sudo plymouth show-splash
+for i in $(seq 1 "$secs"); do sleep 1; done
+sudo plymouth ask-for-password --prompt="Passphrase test (type anything)" >/dev/null &
+sleep 6; sudo plymouth quit

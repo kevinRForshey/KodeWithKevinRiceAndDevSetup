@@ -1,0 +1,6 @@
+backups/
+**/build/
+__pycache__/
+grub-theme/kwk/
+apps/firefox/startpage/bg.png
+apps/firefox/startpage/logo.png

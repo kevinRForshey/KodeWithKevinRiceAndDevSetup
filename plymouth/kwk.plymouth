@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=KWK
+Description=Kode With Kevin — Catppuccin Mocha glyphs splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/kwk
+ScriptFile=/usr/share/plymouth/themes/kwk/kwk.script

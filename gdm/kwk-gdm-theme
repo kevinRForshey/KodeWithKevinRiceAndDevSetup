@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# kwk-gdm-theme — KWK Catppuccin login screen for GDM (run as root).
+#   kwk-gdm-theme apply     patch the GNOME Shell theme resource with the KWK login look
+#   kwk-gdm-theme restore   put back the untouched resource from the current gnome-shell package
+#   kwk-gdm-theme status
+# Also runs automatically from /etc/pacman.d/hooks/kwk-gdm-theme.hook after gnome-shell upgrades.
+# If the login screen ever misbehaves: Ctrl+Alt+F3, log in, `sudo kwk-gdm-theme restore`, reboot.
+set -euo pipefail
+GR=${KWK_GR:-/usr/share/gnome-shell/gnome-shell-theme.gresource}
+SHARE=${KWK_SHARE:-/usr/local/share/kwk-gdm}
+ORIG=$SHARE/gnome-shell-theme.gresource.orig
+PREFIX=/org/gnome/shell/theme
+MARK=kwk-login.png
+
+die() { echo "kwk-gdm-theme: $*" >&2; exit 1; }
+[[ $EUID -eq 0 || -n ${KWK_GR:-} ]] || die "run as root (sudo)"
+
+has_mark() {  # has_mark FILE -> 0 if it is a KWK-patched resource
+  /usr/bin/python3 -I - "$1" "$PREFIX/$MARK" <<'PY'
+import sys, gi
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio
+try:
+    Gio.Resource.load(sys.argv[1]).lookup_data(sys.argv[2], 0); sys.exit(0)
+except Exception: sys.exit(1)
+PY
+}
+
+apply() {
+  for f in "$SHARE/$MARK" "$SHARE/kwk-gdm.css"; do [[ -f $f ]] || die "missing $f"; done
+  # Keep a pristine copy of whatever the package installed. If the live file is unpatched
+  # (fresh install or gnome-shell upgrade) it becomes the new pristine copy.
+  if ! has_mark "$GR"; then cp -f "$GR" "$ORIG"; fi
+  [[ -f $ORIG ]] || die "no pristine resource at $ORIG (reinstall gnome-shell, then re-run)"
+  has_mark "$ORIG" && die "$ORIG is already patched; run: pacman -S gnome-shell, then re-run"
+
+  W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+  /usr/bin/python3 -I - "$ORIG" "$PREFIX" "$W/theme" <<'PY'
+import sys, os, gi
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio
+src, prefix, out = sys.argv[1:4]
+r = Gio.Resource.load(src)
+def walk(path):
+    for name in r.enumerate_children(path, 0):
+        p = path + name
+        if name.endswith("/"): walk(p); continue
+        dst = os.path.join(out, p[len(prefix) + 1:])
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        open(dst, "wb").write(r.lookup_data(p, 0).get_data())
+walk(prefix + "/")
+PY
+  local n=0
+  for css in "$W"/theme/gnome-shell-dark.css "$W"/theme/gnome-shell-light.css "$W"/theme/gnome-shell.css; do
+    [[ -f $css ]] || continue; cat "$SHARE/kwk-gdm.css" >> "$css"; n=$((n+1))
+  done
+  (( n > 0 )) || die "no gnome-shell*.css found in the resource — GNOME layout changed, not patching"
+  cp "$SHARE/$MARK" "$W/theme/"
+  { echo '<?xml version="1.0" encoding="UTF-8"?><gresources><gresource prefix="'"$PREFIX"'">'
+    (cd "$W/theme" && find . -type f -printf '    <file>%P</file>\n' | sort)
+    echo '</gresource></gresources>'; } > "$W/theme.gresource.xml"
+  glib-compile-resources --sourcedir="$W/theme" --target="$W/new.gresource" "$W/theme.gresource.xml"
+  has_mark "$W/new.gresource" || die "built resource failed validation; nothing changed"
+  install -m 644 "$W/new.gresource" "$GR.kwk-new" && mv -f "$GR.kwk-new" "$GR"
+  echo "KWK login theme applied ($n stylesheet(s) patched). It shows at next login screen."
+}
+
+restore() {
+  if has_mark "$GR"; then
+    [[ -f $ORIG ]] && ! has_mark "$ORIG" || die "no pristine copy; run: pacman -S gnome-shell"
+    install -m 644 "$ORIG" "$GR.kwk-new" && mv -f "$GR.kwk-new" "$GR"
+    echo "Stock GNOME login theme restored."
+  else
+    echo "Login theme is already stock."
+  fi
+}
+
+case "${1:-status}" in
+  apply) apply ;;
+  restore) restore ;;
+  status) has_mark "$GR" && echo "KWK login theme: ACTIVE" || echo "KWK login theme: not applied" ;;
+  *) die "usage: kwk-gdm-theme apply|restore|status" ;;
+esac

@@ -1,0 +1,130 @@
+# KWK Plymouth theme — Catppuccin Mocha. Generated assets by mkplymouth.py.
+Window.SetBackgroundTopColor(0.067, 0.067, 0.106);     # crust
+Window.SetBackgroundBottomColor(0.118, 0.118, 0.180);  # base
+
+sw = Window.GetWidth(); sh = Window.GetHeight();
+s = sh / 1080;
+if (sw / 2560 < s) s = sw / 2560;
+if (s <= 0) s = 1;
+
+fun load(name) {
+  img = Image(name);
+  if (s != 1) img = img.Scale(Math.Int(img.GetWidth() * s), Math.Int(img.GetHeight() * s));
+  return img;
+}
+fun pad2(n) { if (n < 10) return "0" + n; return "" + n; }
+
+# ---- background (cover-scale) --------------------------------------------
+bg_img = Image("background.png");
+bs = sw / bg_img.GetWidth();
+if (sh / bg_img.GetHeight() > bs) bs = sh / bg_img.GetHeight();
+bg_img = bg_img.Scale(Math.Int(bg_img.GetWidth() * bs), Math.Int(bg_img.GetHeight() * bs));
+bg = Sprite(bg_img);
+bg.SetPosition(Math.Int((sw - bg_img.GetWidth()) / 2), Math.Int((sh - bg_img.GetHeight()) / 2), -100);
+
+cx = sw / 2; cy = sh * 0.42;
+RING_R = 285 * s;
+
+fun centered(img, x, y, z) {
+  sp = Sprite(img);
+  sp.SetPosition(Math.Int(x - img.GetWidth() / 2), Math.Int(y - img.GetHeight() / 2), z);
+  return sp;
+}
+
+halo = centered(load("halo.png"), cx, cy, 1);
+for (i = 0; i < 60; i++) ring_img[i] = load("ring-" + pad2(i) + ".png");
+ring = centered(ring_img[0], cx, cy, 2);
+logo = centered(load("logo.png"), cx, cy, 3);
+word = centered(load("wordmark.png"), cx, cy + RING_R + 60 * s, 3);
+
+# ---- typed C# line ---------------------------------------------------------
+mode = Plymouth.GetMode();
+if (mode == "shutdown") { key = "shutdown"; nchars = 29; }
+else if (mode == "reboot") { key = "reboot"; nchars = 27; }
+else if (mode == "updates" || mode == "system-upgrade") { key = "updates"; nchars = 28; }
+else { key = "boot"; nchars = 25; }
+for (i = 0; i <= nchars; i++) code_img[i] = load("code-" + key + "-" + pad2(i) + ".png");
+
+pill_img = load("pill.png");
+pill_y = cy + RING_R + 140 * s;
+pill = centered(pill_img, cx, pill_y, 4);
+code_x = Math.Int(cx - pill_img.GetWidth() / 2 + 10 * s);
+code = Sprite(code_img[0]);
+code.SetPosition(code_x, Math.Int(pill_y - code_img[0].GetHeight() / 2), 5);
+cur_img = load("cursor.png");
+cur = Sprite(cur_img);
+cur.SetZ(6);
+
+#@OFFSETS@
+
+# ---- password dialog -------------------------------------------------------
+entry_img = load("entry.png");
+bullet_img = load("bullet.png");
+entry = centered(entry_img, cx, pill_y + 10 * s, 7);
+entry.SetOpacity(0);
+prompt_sp = Sprite(); prompt_sp.SetZ(7);
+dialog = 0;
+
+fun hide_dialog() {
+  entry.SetOpacity(0); prompt_sp.SetOpacity(0);
+  for (i = 0; bullets[i]; i++) bullets[i].SetOpacity(0);
+  dialog = 0;
+}
+
+fun display_password(prompt, nbullets) {
+  dialog = 1;
+  entry.SetOpacity(1);
+  pill.SetOpacity(0); code.SetOpacity(0); cur.SetOpacity(0);
+  if (!prompt) prompt = "Passphrase";
+  t = Image.Text(prompt, 0.804, 0.839, 0.957, 1, "JetBrainsMono Nerd Font 14");
+  prompt_sp.SetImage(t);
+  prompt_sp.SetPosition(Math.Int(cx - t.GetWidth() / 2), Math.Int(entry.GetY() - t.GetHeight() - 14 * s), 7);
+  prompt_sp.SetOpacity(1);
+  bx = entry.GetX() + 110 * s;
+  by = Math.Int(entry.GetY() + entry_img.GetHeight() / 2 - bullet_img.GetHeight() / 2);
+  maxb = Math.Int((entry_img.GetWidth() - 150 * s) / (bullet_img.GetWidth() + 10 * s));
+  for (i = 0; bullets[i] || i < nbullets; i++) {
+    if (!bullets[i]) { bullets[i] = Sprite(bullet_img); bullets[i].SetZ(8); }
+    bullets[i].SetPosition(Math.Int(bx + i * (bullet_img.GetWidth() + 10 * s)), by, 8);
+    if (i < nbullets && i < maxb) bullets[i].SetOpacity(1); else bullets[i].SetOpacity(0);
+  }
+}
+Plymouth.SetDisplayPasswordFunction(display_password);
+
+fun display_normal() {
+  if (dialog) { hide_dialog(); pill.SetOpacity(1); code.SetOpacity(1); }
+}
+Plymouth.SetDisplayNormalFunction(display_normal);
+
+# ---- messages --------------------------------------------------------------
+msg = Sprite(); msg.SetZ(9);
+fun message(text) {
+  t = Image.Text(text, 0.651, 0.678, 0.784, 1, "JetBrainsMono Nerd Font 12");
+  msg.SetImage(t);
+  msg.SetPosition(Math.Int(cx - t.GetWidth() / 2), Math.Int(sh - t.GetHeight() - 40 * s), 9);
+}
+Plymouth.SetMessageFunction(message);
+
+# ---- animation -------------------------------------------------------------
+tick = 0;
+fun refresh() {
+  tick++;
+  fade = Math.Min(1, tick / 30);
+  ring.SetImage(ring_img[Math.Int(tick * 0.75) % 60]);
+  ring.SetOpacity(fade);
+  logo.SetOpacity(fade);
+  word.SetOpacity(Math.Min(1, Math.Max(0, (tick - 15) / 30)));
+  halo.SetOpacity(fade * (0.55 + 0.35 * Math.Sin(tick / 25)));
+  if (!dialog) {
+    pill.SetOpacity(Math.Min(1, Math.Max(0, (tick - 25) / 20)));
+    n = Math.Int((tick - 45) / 3);
+    if (n < 0) n = 0;
+    if (n > nchars) n = nchars;
+    code.SetImage(code_img[n]);
+    cur.SetPosition(Math.Int(code_x + cur_off[key + n] * s), Math.Int(pill_y - cur_img.GetHeight() / 2), 6);
+    if (tick < 45) cur.SetOpacity(0);
+    else if (n < nchars) cur.SetOpacity(1);
+    else cur.SetOpacity(Math.Int(tick / 25) % 2);
+  }
+}
+Plymouth.SetRefreshFunction(refresh);
