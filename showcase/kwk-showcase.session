@@ -1,5 +1,7 @@
-# kitty session for the r/unixporn hero shot: fastfetch | btop / cava
+# kitty session for the r/unixporn hero shot: fastfetch | cava on top, btop full width below
 layout splits
-launch --title "kwk ~ fastfetch" zsh -c "clear; fastfetch; exec zsh"
-launch --location=vsplit --title "btop" btop
-launch --location=hsplit --title "cava" cava
+cd ~
+launch --title "kwk ~ fastfetch" zsh -c "sleep 1.5; clear; fastfetch --logo-width 24 --logo-height 12; exec zsh"   # wait for the splits to settle
+launch --location=hsplit --bias=55 --title "btop" btop
+focus_matching_window title:fastfetch
+launch --location=vsplit --bias=28 --title "cava" cava

@@ -54,7 +54,7 @@ clock = widget("kwkclock", "KWK Clock", [
                                           font_size=20, font_family_override=(True, UI), shadow=SOFT,
                                           line_alignment="Start", margin=(28, 0, 0, 0))),
 ], anchor_point="Top_Left", vertical=True, spacing=0, padding=(0, 0, 0, 0),
-   location_data='{"monitorIndex": 0, "relativeX": 0.045, "relativeY": 0.26}', show_background=False)
+   location_data='{"monitorIndex": 0, "relativeX": 0.0195, "relativeY": 0.046}', show_background=False)
 
 stats = widget("kwkstats", "KWK System", [
     ("Text_Label", "Header", dict(text='<span foreground="#89b4fa" weight="bold">  kode with kevin</span>'
@@ -65,7 +65,7 @@ stats = widget("kwkstats", "KWK System", [
                                     font_size=17, font_family_override=(True, MONO), shadow=NOSHADOW,
                                     line_alignment="Start")),
 ], anchor_point="Top_Right", vertical=True, spacing=4, padding=(26, 30, 26, 30),
-   location_data='{"monitorIndex": 0, "relativeX": 0.965, "relativeY": 0.11}',
+   location_data='{"monitorIndex": 0, "relativeX": 0.985, "relativeY": 0.07}',
    show_background=True, background_color="rgba(24, 24, 37, 0.66)", border_radius=22,
    show_border=True, border_width=1, border_color="rgba(137, 180, 250, 0.35)")
 

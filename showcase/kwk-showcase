@@ -2,7 +2,7 @@
 # Stage the KWK hero screenshot: one centered kitty (fastfetch | btop / cava) between the
 # clock widget (left) and the system card (right). Play some music first for cava + the now-playing widget.
 # Then press PrtSc -> Screen, and run kwk-sync.sh to copy it into the repo.
-K=~/Projects/kwk-rice
-setsid -f kitty -o remember_window_size=no -o initial_window_width=1160 -o initial_window_height=760 \
+K=~/Projects/kwk-rice; cd ~
+setsid -f kitty -o remember_window_size=no -o initial_window_width=1060 -o initial_window_height=940 -o font_size=9.5 \
   --session "$K/showcase/kwk-showcase.session" >/dev/null 2>&1
 echo "Staged. Tip: start music, wait for cava to move, then PrtSc."
