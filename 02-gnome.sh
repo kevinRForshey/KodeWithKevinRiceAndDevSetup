@@ -116,7 +116,8 @@ w $R/global-rounded-corner-settings "{'padding': <{'left': <uint32 1>, 'right': 
 # ── Tiling Shell: gaps + blue focus border ──────────────────────────────
 T=/org/gnome/shell/extensions/tilingshell
 w $T/inner-gaps 10; w $T/outer-gaps 10
-w $T/enable-window-border true; w $T/window-use-custom-border-color true
+w $T/enable-window-border false   # off: a separate border layer can't wobble with the window
+w $T/window-use-custom-border-color true
 w $T/window-border-color "'#89b4fa'"; w $T/window-border-width 2
 w $T/enable-blur-snap-assistant true
 

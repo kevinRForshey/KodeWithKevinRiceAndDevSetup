@@ -6,7 +6,8 @@ FILES=(.zshrc .config/starship.toml .config/kitty/kitty.conf .config/kitty/catpp
   .config/fastfetch/config.jsonc .config/fastfetch/kwk-logo.png .config/btop/btop.conf
   .config/btop/themes/catppuccin_mocha.theme .config/cava/config .config/bat/config
   ".config/bat/themes/Catppuccin Mocha.tmTheme" .config/lsd/config.yaml .config/lsd/colors.yaml
-  .config/gtk-3.0/gtk.css .config/gtk-4.0/gtk.css)
+  .config/gtk-3.0/gtk.css .config/gtk-4.0/gtk.css .config/lazygit/config.yml
+  .config/environment.d/50-dotnet.conf)
 if [[ ${1:-} == --restore ]]; then
   BK=$K/backups/dotfiles-$(date +%Y%m%d-%H%M%S)
   for f in "${FILES[@]}"; do

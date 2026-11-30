@@ -16,6 +16,8 @@ A Catppuccin Mocha GNOME rice for EndeavourOS, themed end to end:
 | **Motion** | Burn My Windows (Matrix open / Hexagon close) · wobbly windows · magic lamp |
 | **Widgets** | Desktop Widgets: glowing clock + typed C# line + now playing · glass system card |
 | **Apps** | Firefox (Catppuccin theme, userChrome, KWK startpage) · Rider (Catppuccin Mocha Islands) |
+| **Editor** | **KWK Neovim** — a Catppuccin .NET IDE: Roslyn (C#/Razor), netcoredbg, test explorer, Claude Code ([guide](docs/KWK-Neovim-Guide.pdf)) |
+| **.NET** | SDK 11 + 10 (with ASP.NET Core) in `~/.dotnet` via `dotnet-install.sh` |
 
 ## Layout
 
@@ -29,6 +31,9 @@ A Catppuccin Mocha GNOME rice for EndeavourOS, themed end to end:
 07-apps.sh       Firefox, Rider, lsd  (apps/)
 08-motion.sh     window effects       (motion/*.conf)
 09-widgets.sh    desktop widgets      (widgets/kwk-widgets.py, widgets/kwk-widget-stats)
+11-nvim.sh       KWK Neovim .NET IDE + .NET 11/10 SDKs (nvim/ -> ~/.config/nvim)          [sudo]
+nvim/            Neovim config (lazy.nvim, easy-dotnet, Claude Code) · KEYS.md cheat sheet
+docs/            KWK-Neovim-Guide.pdf (built by docs/mkguide.py from nvim/KEYS.md)
 kwk-sync.sh      copy live dotfiles into dotfiles/  (--restore to put them back)
 showcase/        kwk-showcase: stages the screenshot layout (kitty: fastfetch | btop / cava)
 wallpapers/      mkwalls.py — procedural KWK wallpapers (aurora, circuit, synthwave, glyphs)
@@ -44,11 +49,17 @@ build outputs (`*/build/`, `grub-theme/kwk/`) are not committed.
 git clone <this repo> ~/Projects/kwk-rice && cd ~/Projects/kwk-rice
 ./01-install.sh && ./02-gnome.sh && ./03-system.sh
 ./04-grub.sh && ./05-gdm.sh && ./06-plymouth.sh
-./07-apps.sh && ./08-motion.sh && ./09-widgets.sh
+./07-apps.sh && ./08-motion.sh && ./09-widgets.sh && ./11-nvim.sh
 ./kwk-sync.sh --restore      # kitty, zsh, starship, fastfetch, btop, cava, bat, lsd, gtk.css
 install -m755 bin/kwk-rescue bin/kwk-splash-test ~/.local/bin/
 ```
 Log out and back in afterwards (Wayland loads new extensions only at login).
+
+## KWK Neovim
+
+`nvim` inside a solution folder. `<Space>` then wait for the menu, `<Space>?` for every key.
+`F5` debug · `<Space>5` run · `<Space>e` explorer · `<Space>c` Claude Code · `<Space>nt` tests.
+Full guide: [docs/KWK-Neovim-Guide.pdf](docs/KWK-Neovim-Guide.pdf). Your old `vim` + `~/.vimrc` are untouched.
 
 ## Safety net
 

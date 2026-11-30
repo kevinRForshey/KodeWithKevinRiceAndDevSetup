@@ -20,7 +20,10 @@ bindkey '^[[1;5C' forward-word             # Ctrl+→
 bindkey '^[[1;5D' backward-word            # Ctrl+←
 
 # ── .NET ─────────────────────────────────────────────────────
-export PATH="$HOME/.dotnet/tools:$PATH"
+# .NET: SDKs 10 + 11 from dotnet-install.sh live in ~/.dotnet (Arch only packages 10)
+export DOTNET_ROOT="$HOME/.dotnet"
+export PATH="$DOTNET_ROOT:$DOTNET_ROOT/tools:$PATH"
+export DOTNET_CLI_TELEMETRY_OPTOUT=1
 _dotnet_zsh_complete() {
   local completions=("$(dotnet complete "$words")")
   if [ -z "$completions" ]; then _arguments '*::arguments: _normal'; return; fi
